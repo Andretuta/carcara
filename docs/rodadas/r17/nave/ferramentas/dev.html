@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script type="module">
+import { Filme } from './build/filme.js';
+const cv = document.getElementById('c'); let f;
+window.tira = async (cena, t, w, h, n, pre, arq) => {
+  const a = performance.now();
+  f ??= new Filme(cv, w, h);
+  await f.prepara(cena);
+  const b = performance.now();
+  if (pre) await (new Function('f', 'cena', 't', 'return (async()=>{' + pre + '})()'))(f, f.cenas[cena], t);
+  f.nuc.quadro(f.cenas[cena], t, n);
+  if (window.depois) { window.depois(f, f.cenas[cena]); window.depois = null; }
+  const c = performance.now();
+  const bl = await new Promise((r) => cv.toBlob(r, 'image/png'));
+  await fetch('/' + arq, { method: 'POST', body: bl });
+  return `preparo ${((b - a) / 1000).toFixed(1)}s | quadro ${((c - b) / 1000).toFixed(2)}s (${n} amostras) | tris ${(f.nuc.r.info.render.triangles / n / 1e6).toFixed(2)}M/amostra | tex ${f.nuc.r.info.memory.textures}`;
+};
+window.pronto = true;
+</script>

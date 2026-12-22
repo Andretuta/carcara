@@ -1,0 +1,34 @@
+// Verificação das superfícies móveis, sem placa de vídeo: node ferramentas/superficies.teste.mjs
+import assert from 'node:assert';
+import { comandos, medidas, recorta, piloto, LIM } from '../src/superficies.js';
+import { THREE, suave } from '../src/nucleo.js';
+import { ar } from '../src/voo.js';
+
+const reto = (V, alt) => (t) => ({ x: 0, y: alt, z: -V * t });
+// curva: sentido 1 = direita (para +x, voando para −z); entra em 1 s e sai em 1 s
+const curva = (V, alt, w, s = 1) => { const N = 3000, h = 1 / 240, X = [0], Z = [0]; let a = 0; for (let i = 0; i < N; i++) { const t = i * h - 4; a += s * w * (suave(.5, 1.5, t) - suave(4, 5, t)) * h; X.push(X[i] + V * Math.sin(a) * h); Z.push(Z[i] - V * Math.cos(a) * h); } const le = (L, t) => { const k = Math.min(N - 1, Math.max(0, (t + 4) / h)), i = Math.floor(k), f = k - i; return L[i] + (L[i + 1] - L[i]) * f; }; return (t) => ({ x: le(X, t), y: alt, z: le(Z, t) }); };
+const ANG = ['elevDirInt', 'elevDirExt', 'elevEsqInt', 'elevEsqExt', 'bordo', 'leme', 'freio', 'corpo'], lista = (c) => ANG.map((k) => c[k]);
+
+// 1. função pura: fora de ordem e com trajetória nova dá o mesmo resultado
+{ const a = curva(170, 900, .16), b = curva(170, 900, .16), ts = [0, .37, 1.2, 2.9, 4.4, 5.8], o = { freio: (t) => suave(4.5, 4.6, t) }, A = ts.map((t) => lista(comandos(a, t, o))), B = [...ts].reverse().map((t) => lista(comandos(b, t, o))).reverse(); assert.deepStrictEqual(A, B, 'comandos() depende da ordem'); }
+// 2. limites, taxas e continuidade numa curva de 2,9 g
+{ const p = curva(170, 900, .16), o = { freio: (t) => suave(4.5, 4.6, t) }; let ant = null; const max = {}; for (let t = 0; t < 6.5; t += 1 / 120) { const c = comandos(p, t, o); for (const k of ANG) { assert(Number.isFinite(c[k]), k + ' não é número em ' + t); max[k] = Math.max(max[k] || 0, Math.abs(c[k])); } for (const k of ANG.slice(0, 4)) { assert(Math.abs(c[k]) <= LIM.elev + 1e-6); if (ant) assert(Math.abs(c[k] - ant[k]) * 120 < LIM.vElev + 6, 'elevon rápido demais ' + t); } if (ant) { assert(Math.abs(c.bordo - ant.bordo) * 120 < LIM.vBordo + 1); assert(Math.abs(c.freio - ant.freio) * 120 < LIM.vFreio + 1); } assert(c.bordo >= 0 && c.bordo <= LIM.bordo && Math.abs(c.leme) <= LIM.leme && c.freio >= -1e-9 && c.freio <= 60 + 1e-9); ant = c; } console.log('curva de', comandos(p, 3).at.n.toFixed(2), 'g; maiores ângulos', Object.fromEntries(Object.entries(max).map(([k, v]) => [k, +v.toFixed(1)]))); assert(max.elevDirExt > 6 && max.bordo > 3 && max.leme > .8 && max.freio > 40); }
+// 3. sentido: entrando em curva para a direita, o elevon direito sobe e o esquerdo desce; à esquerda, o contrário
+{ const d = comandos(curva(170, 900, .16, 1), .95), e = comandos(curva(170, 900, .16, -1), .95); assert(d.elevDirExt < d.elevEsqExt - 4 && e.elevDirExt > e.elevEsqExt + 4, 'rolagem invertida'); assert(d.at.rola < 0 && e.at.rola > 0); }
+// 4. voo reto e nivelado: quase parado, só o tremor do fly-by-wire
+{ const p = reto(240, 3000); let a = [], n = 0; for (let t = 0; t < 3; t += .02) a.push(comandos(p, t).elevDirExt); const m = a.reduce((x, y) => x + y) / a.length; n = Math.max(...a.map((x) => Math.abs(x - m))); assert(n > .03 && n < .8, 'tremor ' + n); assert(Math.abs(m) < 6); console.log('nivelado: elevon', m.toFixed(2), '± ' + n.toFixed(2) + '°'); }
+// 5. lei do F-16 em regime: 1,38·α − 9,05·q/ps + 1,45
+{ const c = comandos(reto(130, 600), 2), qs = .7 * c.at.mach ** 2, alvo = 1.38 * c.at.alfa * 180 / Math.PI - 9.05 * qs + 1.45; assert(Math.abs(c.bordo - Math.min(25, Math.max(0, alvo))) < .4, `bordo ${c.bordo} ≠ ${alvo}`); console.log('bordo a 130 m/s:', c.bordo.toFixed(2), '° (α ' + (c.at.alfa * 180 / Math.PI).toFixed(1) + '°)'); }
+// 6. vácuo: neutro; persianas só com o jato de manobra; reentrada: flape de corpo e elevons trabalhando
+{ const v = comandos(reto(7600, 2e5), 1, { rcs: [[1, 1, 0]] }); for (const k of ANG) assert(Math.abs(v[k]) < 1e-3, k + ' no vácuo: ' + v[k]); assert(v.rcsDir > .9 && v.rcsEsq === 0); const r = comandos(reto(6500, 62000), 1); assert(r.corpo > 5, 'corpo ' + r.corpo); console.log('reentrada: q', r.at.q.toFixed(0), 'Pa, corpo', r.corpo.toFixed(1), '°, Mach', r.at.mach.toFixed(1)); }
+// 7. recorte: a área do furo mais a das peças é a área original e nenhum vértice se perde
+{ const g = new THREE.PlaneGeometry(4, 4, 23, 17), area = (h) => { const P = h.attributes.position.array; let s = 0; for (let i = 0; i < P.length; i += 9) s += Math.abs((P[i + 3] - P[i]) * (P[i + 7] - P[i + 1]) - (P[i + 4] - P[i + 1]) * (P[i + 6] - P[i])) / 2; return s; }, q = [[-1, -.7], [.9, -1], [1.1, .8], [-.8, 1]], [c, a, b] = recorta(g, [{ p: q, pecas: [[[-3, -3], [0, -3], [0, 3], [-3, 3]], [[0, -3], [3, -3], [3, 3], [0, 3]]] }], 0, 1); assert(Math.abs(area(c) + area(a) + area(b) - 16) < 1e-4, 'área ' + [area(c), area(a), area(b)]); }
+// 8. eixos: as duas peles ficam uma de cada lado da articulação em toda a envergadura
+{ const { el, bo, le } = medidas(); for (const E of [...el, ...bo, le]) for (let i = 0; i <= 10; i++) { const t = E.L * i / 10; assert(E.h(0, t, 1) > .02 && E.h(0, t, -1) < -.003, 'pele do lado errado'); } console.log('meia espessura do elevon', el[0].R(0, 1).toFixed(4), '→', el[1].R(el[1].L, 1).toFixed(4), 'm; fresta', el[0].g(0).toFixed(4), '; leme', le.R(0, 1).toFixed(4), '→', le.R(le.L, 1).toFixed(4)); }
+// solo e flape como função do tempo dão o mesmo que em número
+{ const p = (t) => ({ x: 18 * Math.sin(t * .9), y: 45 + 6 * Math.sin(t * .8), z: -230 * t }), A = comandos(p, 2, { solo: 3, flape: .4 }), B = comandos(p, 2, { solo: () => 3, flape: () => .4 }), k = ['elevDirInt', 'elevEsqExt', 'bordo', 'leme']; for (const n of k) assert(Number.isFinite(A[n]) && Math.abs(A[n] - B[n]) < 1e-9, n + ' muda com solo em função'); }
+// piloto(P): trajetória que para de andar fora de 0..dur não dá tranco; a inclinação da cena manda nos elevons; reentrada tremida respeita a velocidade do atuador
+{ const pr = (t) => Math.min(8, Math.max(0, t)), P = { dur: 8, nave: (t) => ({ x: 250 - 16 * pr(t), y: 20, z: -92 * t }), rol: (t) => .4 * Math.sin(1.3 * t) }, R = { dur: 8, ar: 1, alt: (t) => 82 - 1.1 * t, rol: (t) => .2 * Math.sin(.5 * t) + .012 * Math.sin(9 * t) };
+  for (const p of [P, R]) { let ant = null, dif = 0; for (let t = 0; t <= 8; t += 1 / 60) { const c = piloto(p)(t); for (const k of ANG) assert(Number.isFinite(c[k]), 'piloto: ' + k); if (ant) for (const k of ANG.slice(0, 4)) assert(Math.abs(c[k] - ant[k]) < 1.3, 'piloto: elevon salta em ' + t.toFixed(2)); dif = Math.max(dif, Math.abs(c.elevDirExt - c.elevEsqExt)); if (p === P) assert(Math.abs(c.at.n) < 1.15, 'tranco na borda: ' + c.at.n); ant = c; } assert(dif > 2, 'elevons não seguem a inclinação'); }
+  const v = piloto({ dur: 5, rcs: [[1, -1, 1]] })(1.2); assert(v.rcsDir + v.rcsEsq > .9 && Math.abs(v.elevDirInt) < 1e-3, 'vácuo'); }
+console.log('superfícies: tudo certo');

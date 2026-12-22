@@ -1,0 +1,16 @@
+# só entra o que está liberado aqui; o resto da pasta (texturas, renders, temporários, chaves) fica de fora
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/package.json
+!/package-lock.json
+!/src/
+!/ferramentas/
+!/docs/
+!/projeto/
+/projeto/*
+!/projeto/index.html
+__pycache__/
+.env*
+*.key

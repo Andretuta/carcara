@@ -1,0 +1,184 @@
+ferramentas/baixar.py	100	nuvens_8k
+ferramentas/foto.mjs	11	const CHROME = process.env
+ferramentas/foto.mjs	33	protocolTimeout
+src/cabine.js	58	in vec3 vE
+src/cenas/sonico.js	34	Math.min(agua.pico, 6900)
+src/nave.js	376	const fundo = (geo
+src/nave.js	380	vtxCab: o.vtxCab
+src/nave.js	413	ponta metálica: fecha o vão
+src/turbina.js	11	export const giroDe
+src/turbina.js	13	export const giroLento
+src/turbina.js	22	const yt = 5 * t
+src/turbina.js	9	export const VENT = {
+src/turbina.js	99	arco() {
+src/voo.js	14	export const mach
+src/voo.js	20	export function claDe
+src/voo.js	28	export function atitude(
+src/voo.js	35	const h = solo == null
+src/voo.js	51	export function estrondo(
+src/voo.js	9	export function ar(alt)
+src/bocal.js	20	const razaoIdeal
+src/bocal.js	27	const a8seco
+src/bocal.js	35	export function bocalEm
+src/bocal.js	48	export function pose
+src/superficies.js	18	export const LIM
+src/superficies.js	20	const AER =
+src/superficies.js	42	1.38
+src/arvores.js	157	export const ID
+src/borrifo.js	9	v terminal / g
+src/cenas/floresta.js	123	camera._reversedDepth = cR._reversedDepth
+src/cenas/floresta.js	135	if (b.chaveAmb !== b.plano)
+src/cenas/oceano.js	50	mar.uni.uPasso.value.set
+src/oceano.js	113	const mss = .003
+src/oceano.js	127	cobre: 3.84e-6
+src/oceano.js	12	tanh(min(kl*prof,20.))
+src/oceano.js	144	Math.exp(-dt / 3.85)
+src/oceano.js	47	export const G_ESTEIRA
+src/oceano.js	108	Elfouhaily et al. 1997
+src/vento.js	43	Moore e Maguire 2004
+src/vento.js	44	força de arrasto cresce com U²
+src/vento.js	6	export function mar(
+src/vento.js	8	export function mata(
+src/cenas/terra.js	25	  blecaute: {
+src/nave.js	353	float q=.31*pow
+src/nave.js	354	if(telha>.5)
+src/nave.js	357	T+=2450.*pow
+src/base.js	24	b.poeSol = (
+src/base.js	26	3.885 + Math.asin
+src/base.js	32	luz do céu em duas passadas
+src/base.js	33	b.ambienteVivo = 
+src/base.js	33	b.ambienteVivo = (pos
+src/base.js	41	b.nuvemNave = (
+src/base.js	42	altitude com a curvatura
+src/base.js	65	const voo = (t, o)
+src/cabine.js	184	desenha(e) {
+src/cabine.js	198	capivara: pêndulo
+src/canhao.js	19	export function fazCanhao
+src/canhao.js	24	const ESTAGIO
+src/canhao.js	94	carro.position.z = dt < 0
+src/cenas/cidade.js	39	b.ambiente(V(0, 200, 0)
+src/cenas/floresta.js	135	b.ambiente(V(0, 40, 0)
+src/cenas/lua.js	13	ACEL = 60
+src/cenas/lua.js	25	vel: 1640
+src/cenas/lua.js	27	cratera: {
+src/cenas/lua.js	47	q.uVap.value.x = liga
+src/cenas/lua.js	48	M.uOnda.value.set
+src/cenas/lua.js	54	b.ambienteVivo(Z
+src/cenas/nuvem.js	35	dur: 8, cabine: true
+src/cenas/nuvem.js	60	b.ambienteVivo(p)
+src/cenas/oceano.js	11	aberto: {
+src/cenas/oceano.js	16	recife: {
+src/cenas/oceano.js	36	b.ambiente(V(0, 30, 0)
+src/cenas/sonico.js	12	const M0 = .9
+src/cenas/sonico.js	33	export const SONS
+src/cenas/sonico.js	40	espLim
+src/cenas/sonico.js	44	b.ambiente(V(0, 30, 0)
+src/cenas/sonico.js	55	uLava.value
+src/cenas/terra.js	12	estrato: {
+src/cenas/terra.js	15	karman: {
+src/cenas/terra.js	15	karman: { ...FIM
+src/cenas/terra.js	17	const c = 1 - suave(1.9, 2.15, t)
+src/cenas/terra.js	19	orbita: { ...FIM
+src/cenas/terra.js	22	reentra: {
+src/cenas/terra.js	25	blecaute: {
+src/cenas/terra.js	39	b.ambienteVivo(O
+src/ceu.js	135	float densNuvem(
+src/ceu.js	172	export function materialComposicao
+src/ceu.js	216	fR=3./(16.*PI)
+src/ceu.js	245	for(int k=0;k<4;k++){ l+=a*mix(hg(
+src/ceu.js	302	float x=a/.00465
+src/ceu.js	340	export class Ambiente
+src/ceu.js	39	const vec3 bR=
+src/ceu.js	40	const float bMs=3.996e-3
+src/ceu.js	49	max(0.,1.-abs(h-25.)/15.)
+src/ceu.js	69	vec3 multi(float r
+src/ceu.js	87	export class Ceu
+src/ceu.js	92	this.trans = nuc.rt(256, 64)
+src/cidade.js	26	// sala por trás do vidro
+src/filme.js	16	const MODULOS = {
+src/fogo.js	21	for(int n=1;n<=24;n++)
+src/fogo.js	72	export class Jatos
+src/fogo.js	8	float raioJ(float z)
+src/fogo.js	96	estado({
+src/fogo.js	99	const npr = mix(
+src/fogo.js	106	g.cNuc.value.set(
+src/fogo.js	108	sem ar em volta, ou com o motor apagado
+src/fogo.js	103	1 + 8 * (1 - pres) ** 4
+src/fogo.js	111	this.nave.uni.uJatoC.value
+src/grafico.js	121	const PECAS = {
+src/lua.js	124	vec3 planck(float T)
+src/lua.js	166	refletância da poeira lunar
+src/lua.js	216	export class Lua
+src/lua.js	264	export const RT = 36000
+src/lua.js	265	export const lanca
+src/lua.js	266	export function trajetorias(
+src/lua.js	44	const F_IMP =
+src/lua.js	6	export const RL = 1737400
+src/mata.js	8	const DIST = [
+src/nave.js	24	const X = (z)
+src/nave.js	27	const wb = curva
+src/nave.js	349	const BRASA = 
+src/nave.js	433	solo(b, {
+src/nave.js	437	estado({ t = 0, empuxo
+src/nave.js	439	this.uni.uJatoC.value.set(
+src/nucleo.js	132	this.rtAcc = this.rt(
+src/nucleo.js	139	passe(mat, alvo, {
+src/nucleo.js	157	espera() {
+src/nucleo.js	160	quadro(cena, t, N, numQuadro) {
+src/nucleo.js	163	o quadro parte sempre do mesmo estado
+src/nucleo.js	170	const tt = t + this.obturador
+src/nucleo.js	172	cam.setViewOffset(w, h, halton
+src/nucleo.js	174	this.meio = {
+src/nucleo.js	191	numQuadro ?? Math.round(t * 30)
+src/nucleo.js	191	t * 30
+src/nucleo.js	19	const halton
+src/nucleo.js	200	this.passe(this.mDesce, M[i])
+src/nucleo.js	232	monótona
+src/nucleo.js	232	spline monótona
+src/nucleo.js	56	AgXToneMapping(
+src/nucleo.js	56	AgXToneMapping(a)
+src/nucleo.js	68	export const IMAGEM
+src/oceano.js	12	kl*kl/136900.
+src/oceano.js	176	uAbs: u(new THREE.Vector3(
+src/oceano.js	190	r*r/12742000.
+src/oceano.js	193	uniform sampler2D tS0
+src/oceano.js	207	exp(-2.69*sg)
+src/oceano.js	222	refract(-V,Nn,.752)
+src/oceano.js	92	refract(-sol,n,.752)
+src/oceano.js	7	L = [907, 191
+src/particulas.js	86	class Tracos
+src/planeta.js	60	-RG-95.
+src/planeta.js	64	export async function opTerra
+src/plasma.js	22	vec3 corPl(float k)
+src/plasma.js	49	// camada de choque: o brilho cai
+src/plasma.js	65	export class Plasma
+src/plasma.js	5	RC = 1.3
+src/sombra.js	23	export class Sombras
+src/sombra.js	63	export function remenda
+src/sombra.js	80	customProgramCacheKey
+src/sonico.js	10	const pico = 26
+src/sonico.js	11	esfria = (dp)
+src/sonico.js	12	const vt = W
+src/sonico.js	9	falta = Math.max(.3
+src/telas.js	34	'Termosfera'
+src/telas.js	34	Termosfera
+src/telas.js	34	const CAM = [
+src/tiro.js	13	vec3 pt(float s
+src/tiro.js	41	class Disparo
+src/tiro.js	60	const R = q.uR.value
+src/tiro.js	63	Math.cbrt(1 + 3 * 4.05e-11
+src/tiro.js	63	p = this.ini.copy(boca)
+src/tiro.js	64	Math.exp(7.486 - 14388
+src/turbina.js	11	export const giroDe
+src/turbina.js	13	export const giroLento
+src/turbina.js	15	Math.round(t * 30)
+src/turbina.js	15	export const faseDe
+src/turbina.js	22	const yt = 5 * t
+src/turbina.js	9	export const VENT = {
+src/turbina.js	99	arco() {
+src/voo.js	14	export const mach
+src/voo.js	20	export function claDe
+src/voo.js	28	export function atitude(
+src/voo.js	35	const h = solo == null
+src/voo.js	51	export function estrondo(
+src/voo.js	9	export function ar(alt)

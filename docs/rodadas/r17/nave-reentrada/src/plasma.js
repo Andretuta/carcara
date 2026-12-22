@@ -1,0 +1,82 @@
+// Plasma da reentrada. A nave é desenhada vista de onde vem o ar; desse mapa saem a onda de choque colada no casco (envelope de paraboloides:
+// a mesma forma r² ∝ x dos choques hipersônicos), a esteira que o gás quente deixa para trás e o caminho que o ar já correu sobre o casco (calor).
+import { THREE, passeMat, u } from './nucleo.js';
+
+const MEIA = 17, PROF = 24, LADO = 1024, RC = 3.4;   // meia largura do mapa (m), meia profundidade (m), texels, 2 × raio de curvatura do choque (m)
+
+// dilatação separável: S(u) = max(h(u+r) - r²/RC)
+const F_DILATA = `precision highp float; in vec2 vUv; out vec4 o; uniform highp sampler2D tex; uniform vec2 eixo; uniform float bruto;
+float le(vec2 p){ if(bruto>.5){ float m=0.; for(int j=0;j<4;j++)for(int i=0;i<4;i++) m=max(m,textureLod(tex,p+(vec2(float(i),float(j))-1.5)*.25/${LADO}.,0.).r); return m>0.?(m*2.-1.)*${PROF}.:-99.; } return textureLod(tex,p,0.).r; }
+void main(){ float s=-99., h=le(vUv); for(int i=-84;i<=84;i++){ float r=float(i)*${(4 * MEIA / LADO).toFixed(6)}; s=max(s,le(vUv+eixo*float(i)*2./${LADO}.)-r*r/${RC.toFixed(2)}); } o=vec4(s,h,0.,1.); }`;
+// alisa o envelope e guarda: r = choque, g = cosseno entre a normal do choque e o ar, b = silhueta, a = casco
+const F_JUNTA = `precision highp float; in vec2 vUv; out vec4 o; uniform highp sampler2D tex,tH; const float P=1./${LADO}.;
+float S(vec2 q){ float s=0.,w=0.; for(int y=-4;y<=4;y++)for(int x=-4;x<=4;x++){ float k=exp(-float(x*x+y*y)*.11); s+=k*textureLod(tex,q+vec2(float(x),float(y))*P*2.2,0.).r; w+=k; } return s/w; }
+void main(){ float s=S(vUv), d=${(2 * MEIA / LADO * 8).toFixed(6)}; vec2 g=vec2(S(vUv+vec2(4.*P,0))-S(vUv-vec2(4.*P,0)),S(vUv+vec2(0,4.*P))-S(vUv-vec2(0,4.*P)))/d; float h=textureLod(tH,vUv,0.).g; o=vec4(s,1./sqrt(1.+dot(g,g)),step(-90.,h),max(h,-60.)); }`;
+// r = metros que o ar correu sobre o casco desde o bordo de ataque (leque de cinco caminhos rumo ao nariz), b = casco
+const F_CALOR = `precision highp float; in vec2 vUv; out vec4 o; uniform highp sampler2D tex; uniform vec2 uF;
+void main(){ vec4 c=textureLod(tex,vUv,0.); float s=0.; for(int j=-2;j<=2;j++){ float a=float(j)*.17, L=22.; vec2 f=mat2(cos(a),sin(a),-sin(a),cos(a))*uF; for(int i=1;i<=80;i++){ float r=22.*pow(float(i)/80.,2.); if(textureLod(tex,vUv+f*r,0.).b<.5){ L=r; break; } } s+=L*.2; } o=vec4(s,c.g,c.a,c.b); }`;
+
+export const G_PLASMA = `
+uniform sampler2D tPl; uniform mat4 uPlM; uniform vec4 uPl,uPlE; uniform float uK[16];   // uPl: brilho por fora, tempo, afastamento do choque (m), brilho por dentro da cabine; uPlE: lado da nave e centro da esteira no mapa; uPlM: mundo -> mapa (por fora) ou mundo -> cabine
+#define VAZ 230.
+vec3 corPl(float k){ return mix(mix(vec3(1.,.47,.16),vec3(1.,.20,.045),smoothstep(0.,.42,k)),vec3(.82,.055,.035),smoothstep(.38,1.,k)); }
+float crista(float n,float k){ return max(0.,1.-abs(n*2.-1.)*k); }
+float nD(vec3 p){ return textureLod(uDet,p,0.).a; }
+// por dentro: línguas de gás que sobem do nariz e passam por cima da cobertura. Eixos da cabine (nariz em -z): W = rumo do gás, n = distância da linha de corrente ao olho, l = quanto o gás já subiu acima da beira do vidro
+vec3 linguas(vec3 o,vec3 d,float jit){ const vec3 W=vec3(0.,.602,.799),Q=vec3(0.,.799,-.602); float b=dot(d,Q), tp=uPl.y; if(b<.04) return vec3(0); vec3 s=vec3(0); float t=.5/b;
+  for(int i=0;i<36;i++){ float dt=t*.075; vec3 p=o+d*(t+dt*jit); t+=dt; float n=dot(p,Q), a=dot(p,W), l=a+2.36*n; if(n>6.5) break; if(l<0.) continue;
+    float z=a-tp*10., u0=l/n; vec2 q=vec2(p.x,n);
+    q+=(vec2(nD(vec3(q*.11,z*.085)),nD(vec3(q.yx*.11+.5,z*.085+.3)))-.5)*min(.3+1.1*l,3.4)*1.3;
+    q+=(vec2(nD(vec3(q*.42,z*.32)),nD(vec3(q.yx*.42+.5,z*.32+.3)))-.5)*min(.1+.34*l,1.1);
+    float h=.50+2.5*pow(clamp(nD(vec3(q*.15+.2,tp*.55))*2.4-.75,0.,1.),1.5), u=u0/h, env=smoothstep(0.,.3,u0)*exp(-u*u*1.3)+.035*exp(-u0*.5);   // a altura da língua muda umas 3 vezes por segundo
+    float f1=crista(nD(vec3(q*.23+.1,z*.085)),2.4), f2=crista(nD(vec3(q*.75+.4,z*.27)),2.2), f3=crista(nD(vec3(q*2.3,z*.8)),2.), bu=smoothstep(.38,.60,nD(vec3(q*.27+.6,z*.12)));
+    float lf=3.2*(f1-.62)+2.6*(f2-.62)+1.5*(f3-.6), es=env*exp(lf)*mix(.05,1.,bu)*mix(.55,1.,smoothstep(-2.4,-.4,p.x));
+    s+=mix(corPl(clamp(.12+.40*u-.15*lf,0.,1.)),vec3(.95,.17,.27),smoothstep(.7,1.6,u)*.6)*es*dt; }
+  return s; }
+void volume(vec3 ro,vec3 d,float tmax,float jit,out vec3 L,out float T){ L=vec3(0); T=1.; jit=fract(ign(gl_FragCoord.xy+17.3)+uJit.z);
+  if(uPl.w>0.&&tmax>6.){ vec3 s=linguas((uPlM*vec4(ro,1.)).xyz,mat3(uPlM)*d,jit)*uK[15]; L=s/(1.+dot(s,vec3(.35,.5,.15))*1.1)*uPl.w; }
+  if(uPl.x<=0.) return;
+  vec3 q0=(uPlM*vec4(ro,1.)).xyz, q1=mat3(uPlM)*d; vec3 a=vec3(q0.xy*${MEIA}.,(q0.z*2.-1.)*${PROF}.), v=vec3(q1.xy*${MEIA}.,q1.z*${2 * PROF}.);
+  // cilindro em volta do eixo do escoamento
+  const float R=${(MEIA * .97).toFixed(2)}; float A=dot(v.xy,v.xy), B=dot(a.xy,v.xy), C=dot(a.xy,a.xy)-R*R, D=B*B-A*C; if(D<=0.) return; D=sqrt(D); float t0=max((-B-D)/A,0.), t1=min((-B+D)/A,tmax);
+  float za=(${PROF - 9}.-a.z)/v.z, zb=(-420.-a.z)/v.z; t0=max(t0,min(za,zb)); t1=min(t1,max(za,zb)); if(t1<=t0) return;
+  float t=t0, dt=.1, lad=mix(.42,1.,abs(v.z)); vec3 s=vec3(0), h=vec3(0);
+  for(int i=0;i<PASSOS_PL;i++){ vec3 p=a+v*(t+dt*jit); vec2 w=p.xy/${2 * MEIA}.+.5; vec4 c=textureLod(tPl,w,0.); float x=c.r+uPl.z-p.z;
+    // passo miúdo na camada de choque, que tem palmos de espessura, e largo na esteira
+    if(x<0.){ t+=dt; dt=clamp(-x*.42,.05,3.); if(t>t1) break; continue; }
+    float bor=1.-smoothstep(R*.70,R,length(p.xy)), tras=max(c.a-p.z,0.), som=smoothstep(.0,.8,tras)*step(.5,c.b), z=p.z+uPl.y*VAZ;
+    // camada de choque: o brilho cai muito rápido com a inclinação do choque, então acende o nariz e os bordos e deixa ver a barriga
+    float gp=pow(c.g,8.), m2=textureLod(tPl,w,3.).b; h+=(vec3(.62,.34,1.)*exp(-pow((x-.05)/.06,2.))*uK[5]+mix(vec3(1.,.25,.08),vec3(1.,.54,.27),gp)*smoothstep(.02,.14,x)*exp(-x/uK[7]))*gp*(1.-som)*smoothstep(0.,.25,m2)*mix(1.,uK[13],smoothstep(.60,1.,m2))*dt*bor;
+    float frente=c.b*step(c.a,p.z+.05); if(x>.2&&frente<.5){
+      // gás que escapa pelos bordos: afunila atrás da nave, enrola em dois vórtices, ondula, se parte e se mistura
+      float af=mix(1.,uK[8],smoothstep(1.,38.,x))+max(x-60.,0.)*.0022, solto=smoothstep(3.,45.,x); vec2 l=uPlE.xy, b=uPlE.zw, q=b+(p.xy-b)/af; float lt=dot(q-b,l), sg=lt>0.?1.:-1.; vec2 k=b+l*sg*4.4, r=q-k; float th=sg*uK[9]*(1.-exp(-x/45.))*exp(-dot(r,r)/9.)*smoothstep(0.,14.,x); q=k+vec2(r.x*cos(th)-r.y*sin(th),r.x*sin(th)+r.y*cos(th));
+      q+=(vec2(nD(vec3(q*.021,z*.0085)),nD(vec3(q.yx*.021+.5,z*.0085+.3)))-.5)*min(.5+.20*x,10.)*uK[10]; q+=(vec2(nD(vec3(q*.095,z*.034)),nD(vec3(q.yx*.095+.5,z*.034+.3)))-.5)*min(.22+.085*x,3.2)*uK[10];
+      float lod=clamp(2.2+x*.05,0.,6.), m=textureLod(tPl,q/${2 * MEIA}.+.5,lod).b, be=4.*m*(1.-m)*smoothstep(.15,1.2,x);
+      float perfil=be*(exp(-x/4.5)*uK[3]+exp(-x/30.)*.14*uK[3])+m*m*(1.-exp(-x/16.))*(exp(-x/50.)+exp(-x/160.)*.12)*uK[4];
+      if(perfil>.0006){ // cada tamanho de fio some quando o passo da marcha o pula, senão vira pontilhado
+        float f1=crista(nD(vec3(q*.060,z*mix(.013,.020,solto))),2.6), f2=crista(nD(vec3(q*.19+.3,z*mix(.042,.066,solto))),2.4), f3=crista(nD(vec3(q*.60+.7,z*mix(.13,.22,solto))),2.2), n1=textureLod(uRuido,vec3(q*.024+.2,z*.0085),0.).g;
+        float lf=(2.9*(f1-.62)/(1.+dt*dt*.36)+2.7*(f2-.62)/(1.+dt*dt*3.6)+2.*(f3-.6)/(1.+dt*dt*36.)+4.4*(n1-.47))*uK[2], es=perfil*(1.-uK[11]*som*exp(-tras/16.));
+        s+=(corPl(clamp(uK[12]+x*.007-.17*lf,0.,1.))*exp(lf)*uK[0]+vec3(.80,.21,.27)*uK[6])*es*dt*bor; } }
+    t+=dt; dt=(.085+max(0.,x-1.)*.024)*lad; if(x<.6) dt=min(dt,.05); else if(x>1.) dt=max(dt,.13); dt=min(dt,5.); if(t>t1) break; }
+  h*=uK[1]; L+=(s/(1.+dot(s,vec3(.35,.5,.15))*uK[14])+h/(1.+dot(h,vec3(.35,.5,.15))*.45))*uPl.x; }   // o gás grosso satura na própria cor em vez de estourar em bege
+`;
+
+export class Plasma {
+  constructor(nuc) {
+    this.nuc = nuc; const rt = (o) => nuc.rt(LADO, LADO, { type: THREE.FloatType, ...o });
+    this.a = rt(); this.b = rt(); this.c = rt({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.d = rt();
+    this.mX = passeMat(F_DILATA, { tex: u(null), eixo: u(new THREE.Vector2(1, 0)), bruto: u(1) }); this.mY = passeMat(F_DILATA, { tex: u(null), eixo: u(new THREE.Vector2(0, 1)), bruto: u(0) }); this.mJ = passeMat(F_JUNTA, { tex: u(null), tH: u(null) }); this.mC = passeMat(F_CALOR, { tex: u(this.c.texture), uF: u(new THREE.Vector2()) });
+    this.uni = { tPl: u(this.c.texture), uPlM: u(new THREE.Matrix4()), uPl: u(new THREE.Vector4(0, 0, .22, 0)), uPlE: u(new THREE.Vector4(1, 0, 0, 0)), uK: u([.05, 2.4, 1.15, 1.5, 1.6, .10, .012, .22, .34, 1.1, 1, .93, .36, .3, 1.5, .5]) };
+    this.op = { volume: G_PLASMA, defs: { PASSOS_PL: 200 }, uniforms: this.uni };
+  }
+  // ar = direção (mundo) de onde vem o ar; b = cena base com a nave já posicionada
+  mapa(b, ar) {
+    const g = b.nave.grupo, p = g.parent, n = this.nuc, M = this.uni.uPlM.value; b.soNave.add(g); g.updateMatrixWorld(true);
+    b.so.faz(1, b.soNave, new THREE.Vector3().setFromMatrixPosition(g.matrixWorld), ar, MEIA, PROF); b.so.desliga(1); if (p) p.add(g);
+    M.copy(b.so.uni.uSM1.value);
+    // eixos da nave dentro do mapa: nariz (para medir o caminho do ar) e asa (para os vórtices)
+    const e = M.elements, no = (x, y, z) => { const v = new THREE.Vector3(x, y, z).transformDirection(g.matrixWorld); return [e[0] * v.x + e[4] * v.y + e[8] * v.z, e[1] * v.x + e[5] * v.y + e[9] * v.z]; }, F = no(0, 0, -1), A = no(1, 0, 0), l = Math.hypot(...A); this.mC.uniforms.uF.value.set(F[0] * .5, F[1] * .5); this.uni.uPlE.value.set(A[0] / l, A[1] / l, -F[0] * MEIA * 4, -F[1] * MEIA * 4);
+    this.mX.uniforms.tex.value = b.so.uni.uS1.value; n.passe(this.mX, this.a); this.mY.uniforms.tex.value = this.a.texture; n.passe(this.mY, this.b); this.mJ.uniforms.tex.value = this.b.texture; this.mJ.uniforms.tH.value = this.a.texture; n.passe(this.mJ, this.c); n.passe(this.mC, this.d);
+    b.nave.uni.tCal.value = this.d.texture; b.nave.uni.uPlM.value.copy(M);
+  }
+}

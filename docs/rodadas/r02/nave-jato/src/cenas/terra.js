@@ -1,0 +1,43 @@
+// Saída do planeta: estratosfera, linha de Kármán e órbita. A nave fica perto da origem e o planeta é que se afasta (origem flutuante).
+import { THREE, curva, suave, suave5, mist, tremor, limita, pulso, u } from '../nucleo.js';
+import { base, V, GR, dirSol, aponta } from '../base.js';
+import { opTerra } from '../planeta.js';
+import { Tufos } from '../particulas.js';
+
+const T = (h) => { const x = Math.sin(h * 127.1) * 43758.5453; return x - Math.floor(x); };
+const FIM = { imagem: { expo: .85, contraste: 1.24, satur: 1.16, bloom: .06 }, ob: 1 / 90, mie: 1.2, E: V(20, 19.2, 18.2) };
+export const PLANOS = {
+  // sobe de 10 a 120 km em 8 s (tempo acelerado): o jato se abre, o céu apaga e o horizonte se curva
+  estrato: { ...FIM, dur: 8, sol: dirSol(13, -98), alt: (t) => 10 * Math.exp(.311 * t), sobre: (t) => { const h = 10 * Math.exp(.311 * t) - 10; return [h * .62, -h * .3]; }, dir: (t) => V(.6, mist(.92, .72, suave(0, 8, t)), -.29), rol: (t) => mist(.10, -.28, suave5(0, 8, t)), pot: 1.1, modo: (t) => suave(1.6, 4.2, t),
+    cam: curva([[0, [10.5, 4.6, 17.5, .2, -.4, 10, 50]], [2.4, [15.5, 6.6, 6, -.5, -.6, 6, 48]], [5, [17, 11, -15, -2, -1.6, 3, 46]], [8, [13, 15.5, -31, -4, -4.5, 6, 44]]]) },
+  // corte do motor na linha de Kármán, visto da cabine
+  karman: { ...FIM, cabine: true, dur: 8, sol: dirSol(9, -98), alt: (t) => 96.4 + 1.15 * t - .02 * t * t, sobre: (t) => [90 + 1.4 * t, -44 - .7 * t], estrelas: () => .05 },
+  // 400 km, nascer do sol na borda do planeta e as luzes do Sudeste lá embaixo
+  orbita: { ...FIM, dur: 7, sol: dirSol(-17.2, 62), alt: () => 400, sobre: (t) => [-60 + 7.7 * t, 60 - 3.6 * t], dir: () => V(.9, 0, -.42), rol: (t) => mist(.5, -.16, suave5(.6, 5.4, t)), pot: 0, modo: () => 1, estrelas: () => .16, imagem: { ...FIM.imagem, expo: 1.15, contraste: 1.2, risco: .05 },
+    cam: curva([[0, [-15, 7, 30, 2, .4, -10, 44]], [7, [-22, 4.2, 21, 3, .6, -12, 42]]]), mundo: true, rcs: [[.6, 1], [2.6, -1], [4.7, -1]] },
+};
+
+export async function cria(f) {
+  const op = await opTerra(f, -23.56, -46.656, { uniforms: { uCentro: u(V(0, -6371000, 0)) } }), b = await base(f, { comp: op, cubo: 256, far: 60000 }), { nuc, camera, q, nave } = b;
+  await b.prepCabine(); b.PLANOS = PLANOS; b.plano = 'estrato'; q.uNv.value.set(1.4, 6.5, 0, 1); q.uNv2.value.set(0, 0, 0, 1); q.uNv3.value.set(.95, 0, 0, .85);
+  const gas = b.gas = new Tufos(nuc, f.ceu, b.luz, 700, { tipo: 0 }), O = V(0, 0, 0), _p = V(0, 0, 0), _d = V(0, 0, 0);
+  const planeta = (t) => { const P = b.P, km = P.alt(t), c = P.sobre ? P.sobre(t) : [0, 0]; q.uCentro.value.set(-c[0] * 1000, -6371000 - km * 1000, -c[1] * 1000); return km; };
+  const poeNave = (t) => { const P = b.P; nave.grupo.position.copy(O); aponta(nave.grupo, P.dir(t).normalize(), P.rol ? P.rol(t) : 0); nave.grupo.updateMatrixWorld(true); };
+  b.preQuadro = (t) => {
+    const P = b.P = PLANOS[b.plano], km = planeta(t); b.imagem = typeof P.imagem === 'function' ? P.imagem(t) : P.imagem; nuc.obturador = P.ob; b.verNave(); b.poeSol(P.sol, P.E, P.mie, km * 1000); if (P.sol.y < 0) { const v = suave(-Math.acos(6371 / (6371 + km)) / GR - .25, -Math.acos(6371 / (6371 + km)) / GR + 1.6, Math.asin(P.sol.y) / GR); b.solE.set(P.E.x * v, P.E.y * v * .93, P.E.z * v * .82); b.dl.color.setRGB(b.solE.x, b.solE.y, b.solE.z); }
+    q.uEstrelas.value = P.estrelas ? P.estrelas(t) : 0; q.uPixN.value = 2 * Math.tan(23 * GR) / nuc.h; b.vivo = false; b.ambienteVivo(O, .5); poeNave(t); b.sombraNave(16);
+  };
+  b.atualiza = (t, i) => {
+    const P = b.P, km = planeta(t), pres = Math.exp(-km / 8); poeNave(t); nave.estado({ t, empuxo: P.pot, luzes: 1 }); b.jatos.estado({ t, pot: P.pot, pres, modo: P.modo(t), abertura: mist(.55, 1, 1 - pres) });
+    const c = P.cam(t); _p.set(c[0], c[1], c[2]); _d.set(c[3], c[4], c[5]); if (P.mundo) { const g = Math.atan2(P.dir(t).x, -P.dir(t).z), e = new THREE.Euler(0, -g, 0); _p.applyEuler(e); _d.applyEuler(e); camera.up.set(0, 1, 0); } else { _p.applyMatrix4(nave.grupo.matrixWorld); _d.applyMatrix4(nave.grupo.matrixWorld); camera.up.set(0, 1, 0); }
+    const tr = mist(1, .15, suave(12, 90, km)) * P.pot; camera.position.copy(_p); camera.lookAt(_d); camera.fov = c[6]; camera.rotateZ(tremor(t * 6, 1) * .0016 * tr); camera.rotateX(tremor(t * 7, 2) * .0016 * tr); camera.updateMatrixWorld(); b.vis = 1; b.solVe = 0;
+  };
+  // jatos de controle: gás frio que se abre no vácuo e some em décimos de segundo
+  const BOCAS = [[-.62, .35, -9.4, -1, .15, 0], [.62, .35, -9.4, 1, .15, 0]], sopro = (t) => {
+    const P = b.P; gas.limpa(); if (!P.rcs) return; const m = nave.grupo.matrixWorld; for (const [t0, s] of P.rcs) for (let k = 0; k < 150; k++) {
+      const nasce = t0 + .28 * T(k * 3.1 + t0), id = t - nasce, vd = .35 + .5 * T(k * 1.7); if (id < 0 || id > vd) continue; const B = BOCAS[s > 0 ? k & 1 : 1 - (k & 1)], a = T(k * 7.3) * 6.283, r = Math.sqrt(T(k * 5.9)) * .42, v = 26 + 22 * T(k * 2.3);
+      _p.set(B[0], B[1] * s * (k & 1 ? 1 : -1), B[2]).applyMatrix4(m); _d.set(r * Math.cos(a) * .6 + B[3] * .35, s * (k & 1 ? 1 : -1), r * Math.sin(a)).normalize().transformDirection(m); const d = v * id; gas.poe(_p.x + _d.x * d, _p.y + _d.y * d, _p.z + _d.z * d, .05 + d * .13, .34 * Math.pow(1 - id / vd, 1.6) / (1 + d * .12), a, k % 16);
+    } };
+  const pre = b.preAmostra; b.preAmostra = (t, i, N, n) => { pre(t, i, N, n); const w = gas.uni; w.uSolE.value.copy(b.solE).multiplyScalar(1.4); w.uAmb.value.copy(b.amb.cima).multiplyScalar(.5); w.uSuave.value = .3; sopro(t); gas.pronto(n, camera, b.sol); b.luzesNave(); };
+  return b;
+}

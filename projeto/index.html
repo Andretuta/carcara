@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carcará</title>
+<style>
+@font-face { font-family: Barlow; font-weight: 500; src: url(assets/fontes/BarlowCondensed-Medium.ttf); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(assets/fontes/BarlowCondensed-SemiBold.ttf); }
+@font-face { font-family: Barlow; font-weight: 700; src: url(assets/fontes/BarlowCondensed-Bold.ttf); }
+@font-face { font-family: B612; src: url(assets/fontes/B612-Regular.ttf); }
+html, body { margin: 0; background: #000; }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #05070a; }
+#tela, #arte { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="188" data-width="1920" data-height="1080" data-fps="30" data-no-timeline
+  data-composition-variables='[{"id":"de","type":"number","label":"Início do trecho","default":0},{"id":"ate","type":"number","label":"Fim do trecho","default":9999},{"id":"n","type":"number","label":"Amostras por quadro (0 = roteiro)","default":0},{"id":"l","type":"number","label":"Largura do 3D","default":3840}]'>
+  <canvas id="tela" width="3840" height="2160"></canvas>
+  <svg id="arte" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<script type="module" src="build/montagem.js"></script>
+</body>
+</html>
