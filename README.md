@@ -58,7 +58,7 @@ https://github.com/user-attachments/assets/162ab193-65f3-4df6-9090-d556d04dff88
 
 ## Etapas
 
-O trabalho começou às 18h03 de 21/12/2026, e o filme fechou às 10h21 do dia seguinte. Estas são as primeiras versões ao lado do que entrou no filme:
+O trabalho começou às 18h03 de 21/12/2026, e o filme fechou às 10h21 do dia seguinte. A [primeira prévia do filme inteiro](../../releases/download/v1.0/primeira-previa.mp4), das 23h25, mostra como estava no meio do caminho. Estas são as primeiras versões ao lado do que entrou no filme:
 
 | Primeira versão | No filme |
 |---|---|
