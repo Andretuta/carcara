@@ -56,9 +56,38 @@ https://github.com/user-attachments/assets/162ab193-65f3-4df6-9090-d556d04dff88
 
 </details>
 
+## Quanto tempo levou
+
+Do primeiro arquivo ao filme pronto foram **16 h 18 min**, das 18h03 de 21/12/2026 às 10h21 do dia seguinte:
+
+| Fase | Horário | Tempo |
+|---|---|---|
+| Primeira versão inteira, já com som | 18h03 às 23h25 | 5 h 22 min |
+| Alterações depois de ver essa prévia | 23h25 às 2h32 | 3 h 07 min |
+| Render em 4K, parando para consertar | 2h32 às 10h21 | 7 h 49 min |
+
+**Render.** Os 5.640 quadros que estão no filme levaram **3 h 59 min** numa RTX 3060, cerca de 2,5 segundos cada um. Os trechos refeitos depois de um conserto somaram mais 2 h 06 min de placa, sem contar as tentativas interrompidas.
+
+**Alterações.** Este é o tempo entre o pedido e a peça pronta. Muitas andaram juntas, então a soma passa do total:
+
+| Alteração | Tempo |
+|---|---|
+| Mata, água e vento com física | 2 h 48 min |
+| Cabine nova, combinando com a fuselagem | 2 h 05 min |
+| Compartimento e portas do canhão | 2 h 01 min |
+| Bocal do motor que abre e fecha | 1 h 46 min |
+| Flapes e outras partes móveis | 1 h 46 min |
+| Barriga da nave, água e peças fora do lugar | 1 h 41 min |
+| Textura fina, turbinas e barreira do som | 1 h 38 min |
+| Reentrada e Terra vista do alto | 1 h 21 min |
+| Chama do jato | 1 h 03 min |
+| Logo e @ na pintura | 43 min |
+| Música e efeitos no ElevenLabs | 27 min |
+| Voo de abertura mais estável | 11 min |
+
 ## Etapas
 
-O trabalho começou às 18h03 de 21/12/2026, e o filme fechou às 10h21 do dia seguinte. A [primeira prévia do filme inteiro](../../releases/download/v1.0/primeira-previa.mp4), das 23h25, mostra como estava no meio do caminho. Estas são as primeiras versões ao lado do que entrou no filme:
+A [primeira prévia do filme inteiro](../../releases/download/v1.0/primeira-previa.mp4), das 23h25, mostra como estava no meio do caminho. Estas são as primeiras versões ao lado do que entrou no filme:
 
 | Primeira versão | No filme |
 |---|---|
@@ -76,7 +105,7 @@ O trabalho começou às 18h03 de 21/12/2026, e o filme fechou às 10h21 do dia s
 4. **Montagem.** 24 planos numa música com um compasso a cada 4 segundos, com letreiros em 2D por cima.
 5. **Som.** Música e efeitos gerados no ElevenLabs e mixados em `ferramentas/som.py`.
 6. **Conferência.** Três revisões com fotos em 4K. O render final parou duas vezes para consertar o que apareceu nelas.
-7. **Render.** 5.640 quadros em 4K, divididos em 51 trechos: 4,1 horas numa RTX 3060.
+7. **Render.** 5.640 quadros em 4K, divididos em 51 trechos: 3 h 59 min numa RTX 3060.
 
 O passo a passo está nestes documentos:
 

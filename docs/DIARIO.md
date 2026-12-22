@@ -737,4 +737,4 @@ Ficaram como estavam, por decisão: o borrão do mar a Mach 1 (é o movimento re
 - Som: −14,2 LUFS integrados, faixa de 10,0 LU, pico verdadeiro de −1,5 dBTP.
 - `confere_final.py`: 51 trechos, 5.640 quadros, nenhum travado, nenhuma piscada, nenhum salto nas emendas.
 - `qa_video.py` acusa 2,2 s "congelados" no mapa Terra e Lua. É o fundo preto: a diferença média entre quadros fica abaixo do limite do teste, mas o plano se move o tempo todo (nenhum trecho parado com limite de 0,1%).
-- Tempo de placa das versões finais: 4,1 h, 2,6 s por quadro em 4K.
+- Tempo de placa das versões finais: 3 h 59 min, 2,5 s por quadro em 4K. Os trechos refeitos depois de um conserto somaram mais 2 h 06 min.
